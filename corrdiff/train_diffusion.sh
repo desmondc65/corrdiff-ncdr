@@ -7,8 +7,8 @@ config="--config-name config_training_taiwan_diffusion.yaml"
 
 # --- Training parameters ---
 batch_size=16
-training_output_dir="/home/master/13/dczy/data/corrdiff_output/diffusion"
-regression_checkpoint_path="/home/master/13/dczy/data/corrdiff_output/regression/checkpoints/checkpoints_regression/UNet.0.500000.mdlus"
+training_output_dir="/project/n/desmond/corrdiff_output/diffusion"
+regression_checkpoint_path="/project/n/desmond/corrdiff_output/regression/checkpoints/checkpoints_regression/UNet.0.500000.mdlus"
 training_duration_number_of_samples=525000
 print_progress_freq=1000
 save_checkpoint_freq=25000
@@ -18,7 +18,7 @@ validation_steps=5
 
 
 # --- Dataset parameters ---
-zarr_dataset_path="/home/master/13/dczy/data/corrdiff_201908_11_10_test.zarr"
+zarr_dataset_path="/project/n/desmond/corrdiff_201908_11_10_test.zarr"
 img_shape_x=128
 img_shape_y=224
 # 
