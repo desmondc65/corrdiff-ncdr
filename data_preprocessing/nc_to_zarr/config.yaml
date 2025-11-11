@@ -7,6 +7,9 @@ domain-size: [224, 128]  # [height, width]
 lon-bounds: [119.75, 122.25]  # [min, max]
 lat-bounds: [21.6, 25.6]    # [min, max]
 
+# number of parallel workers
+num_worker: 30
+
 # Timestamp format for the global processing range (Python strftime/strptime syntax).
 time_format: "%Y%m%d%H"
 
@@ -26,68 +29,6 @@ era5:
 
   # Name of the time variable inside NetCDF files.
   time_variable: "valid_time"
-
-  # File discovery patterns (evaluated with Path.rglob) for pressure-level and single-level data.
-  # Adjust these glob expressions to match your storage layout.
-  # Note: All variables are treated as single-level since they've been preprocessed
-  pressure_file_patterns: {}
-
-  single_level_file_patterns:
-    q250:
-      - "*.nc"
-    q500:
-      - "*.nc"
-    q850:
-      - "q850/**/*.nc"
-    q1000:
-      - "q1000/**/*.nc"
-    t250:
-      - "t250/**/*.nc"
-    t500:
-      - "t500/**/*.nc"
-    t850:
-      - "t850/**/*.nc"
-    t1000:
-      - "t1000/**/*.nc"
-    u250:
-      - "u250/**/*.nc"
-    u500:
-      - "u500/**/*.nc"
-    u850:
-      - "u850/**/*.nc"
-    u1000:
-      - "u1000/**/*.nc"
-    v250:
-      - "*.nc"
-    v500:
-      - "v500/**/*.nc"
-    v850:
-      - "v850/**/*.nc"
-    v1000:
-      - "v1000/**/*.nc"
-    z250:
-      - "z250/**/*.nc"
-    z500:
-      - "z500/**/*.nc"
-    z850:
-      - "z850/**/*.nc"
-    z1000:
-      - "z1000/**/*.nc"
-    tcwv:
-      - "tcwv/**/*.nc"
-    sp:
-      - "sp/**/*.nc"
-    t2m:
-      - "t2m/**/*.nc"
-    u10:
-      - "u10/**/*.nc"
-    v10:
-      - "v10/**/*.nc"
-    mslp:
-      - "mslp/**/*.nc"
-
-  # Pressure-level variables are now empty since all are treated as single-level
-  pressure_variables: {}
 
   # All variables listed as single-level (including former pressure-level variables)
   single_level_variables:
@@ -167,7 +108,6 @@ cwb:
     - "T2"
     - "umet10"
     - "vmet10"
-    - "slp"
     - "qpepre"
 
   # Optional aliases for RWRF variables.
@@ -175,12 +115,11 @@ cwb:
     T2: T2"
     umet10: "umet10"
     vmet10: "vmet10"
-    slp: "slp"
     qpepre: "qpepre"
 
 
 # Output Zarr store configuration.
 output:
-  path: "/home/master/13/dczy/data/corrdiff_201908_11_10_test.zarr"  # destination path for the consolidated Zarr dataset
+  path: "/home/master/13/dczy/data/corrdiff_201908_11_10_stable.zarr"  # destination path for the consolidated Zarr dataset
   zarr_format: 2              # use Zarr v2 format (recommended for compatibility)
   consolidated: null          # set to true to enable consolidated metadata, false/null otherwise

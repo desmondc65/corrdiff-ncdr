@@ -134,16 +134,13 @@ class Era5Source:
         cfg: Mapping[str, object],
         time_points: Sequence[datetime],
         default_time_format: str,
-        prebuilt_index_pressure: Optional[Dict[str, Dict[Optional[int], List[NetCDFIndexEntry]]]] = None,
         prebuilt_index_single: Optional[Dict[str, List[NetCDFIndexEntry]]] = None,
     ) -> None:
         self.cfg = cfg
         self.root_dir = Path(cfg["root_dir"])
         self.filename_time_format = str(cfg.get("filename_time_format", default_time_format))
         self.time_variable = str(cfg.get("time_variable", "time"))
-        self.pressure_patterns = self._parse_pattern_config(cfg.get("pressure_file_patterns"))
         self.single_patterns = self._parse_pattern_config(cfg.get("single_level_file_patterns"))
-        self.pressure_variables_cfg: Mapping[str, Sequence[int]] = cfg.get("pressure_variables", {})
         self.single_level_variables_list: List[str] = list(cfg.get("single_level_variables", []))
         self.variable_mapping: Mapping[str, str] = cfg.get("variable_mapping", {})
         self.time_points = list(time_points)
@@ -152,22 +149,15 @@ class Era5Source:
         self._time_margin = self._determine_time_margin()
         self._nc_cache: Optional[NetCDFDatasetCache] = None
         
-        # Use prebuilt indices if provided, otherwise build them
-        if prebuilt_index_pressure is not None and prebuilt_index_single is not None:
-            LOGGER.info("Using prebuilt ERA5 file indices (skipping re-indexing)")
-            self._nc_index_pressure = prebuilt_index_pressure
-            self._nc_index_single = prebuilt_index_single
-            self._nc_cache = NetCDFDatasetCache(self.time_variable)
-        else:
-            LOGGER.info(
-                "Initialising ERA5 source under %s (filename pattern '%s', time margin %s)",
-                self.root_dir,
-                self.filename_time_format,
-                self._time_margin,
-            )
-            self._nc_index_pressure = {}
-            self._nc_index_single = {}
-            self._initialise_indices()
+
+        LOGGER.info(
+            "Initialising ERA5 source under %s (filename pattern '%s', time margin %s)",
+            self.root_dir,
+            self.filename_time_format,
+            self._time_margin,
+        )
+        self._nc_index_single = {}
+        self._initialise_indices()
 
     @staticmethod
     def _parse_pattern_config(raw: Optional[object]) -> Mapping[str, List[str]]:
@@ -191,31 +181,15 @@ class Era5Source:
     def _initialise_indices(self) -> None:
         self._nc_cache = NetCDFDatasetCache(self.time_variable)
         # Only index single-level variables now (no pressure-level logic needed)
-        self._nc_index_pressure = {}  # Empty - no longer used
-        self._nc_index_single = self._index_nc_files(self.single_patterns, self.single_level_variables_list, expect_levels=False)
-        # write all indices to txt file for debugging
-        with open("nc_indices_debug.txt", "w") as f:
-            f.write("=== Pressure Variables Index ===\n")
-            for var_name, level_map in self._nc_index_pressure.items():
-                for level, entries in level_map.items():
-                    f.write(f"Variable: {var_name}, Level: {level}\n")
-                    for entry in entries:
-                        times_str = ", ".join(str(t) for t in entry.times)
-                        f.write(f"  File: {entry.path}, Times: [{times_str}]\n")
-            f.write("\n=== Single Level Variables Index ===\n")
-            for var_name, entries in self._nc_index_single.items():
-                f.write(f"Variable: {var_name}\n")
-                for entry in entries:
-                    times_str = ", ".join(str(t) for t in entry.times)
-                    f.write(f"  File: {entry.path}, Times: [{times_str}]\n")
+        self._nc_index_single = self._index_nc_files( self.single_level_variables_list, expect_levels=False)
 
     def close(self) -> None:
         if self._nc_cache is not None:
             self._nc_cache.close()
 
-    def get_indices(self) -> Tuple[Dict[str, Dict[Optional[int], List[NetCDFIndexEntry]]], Dict[str, List[NetCDFIndexEntry]]]:
+    def get_indices(self) -> Dict[str, List[NetCDFIndexEntry]]:
         """Return the file indices for serialization to worker processes."""
-        return self._nc_index_pressure, self._nc_index_single
+        return self._nc_index_single
 
     # ---- NetCDF indexing ----------------------------------------------------------------
 
@@ -225,22 +199,16 @@ class Era5Source:
 
     def _index_nc_files(
         self,
-        patterns: Mapping[str, Sequence[str]],
         variables: Iterable[str],
         expect_levels: bool,
     ) -> object:
         result = defaultdict(list)
-        if not patterns:
-            return result
         variables_set = set(variables)
         if not variables_set:
             return result
 
-        # Updated: Support both compact and ISO-like timestamp formats
         # Pattern 1: var_YYYYMMDDTHH.nc (e.g., q250_20190801T00.nc)
         compact_pattern = re.compile(r"^([a-z0-9]+)_(\d{4})(\d{2})(\d{2})T(\d{2})\.nc$", re.IGNORECASE)
-        # Pattern 2: var_YYYY-MM-DDTHH.nc or just YYYY-MM-DDTHH.nc (e.g., q250_2019-08-01T00.nc or 2019-08-01T00.nc)
-        iso_pattern = re.compile(r"^(?:([a-z0-9]+)_)?(\d{4})-(\d{2})-(\d{2})T(\d{2})\.nc$", re.IGNORECASE)
 
         for var_key in self.single_variables():
             var_folder = self.root_dir / var_key
@@ -258,18 +226,10 @@ class Era5Source:
                 if match:
                     file_var, year, month, day, hour = match.groups()
                 else:
-                    # Try ISO pattern
-                    match = iso_pattern.match(path.name)
-                    if match:
-                        file_var, year, month, day, hour = match.groups()
-                        # If no variable prefix in filename, use folder name
-                        if file_var is None:
-                            file_var = var_key
-                    else:
-                        LOGGER.debug("Skipping ERA5 NetCDF file %s (filename doesn't match expected patterns)", path)
-                        continue
+                   
+                    LOGGER.debug("Skipping ERA5 NetCDF file %s (filename doesn't match expected patterns)", path)
+                    continue
                 
-                # FIXED: This block must be indented to be inside the file loop
                 # Check if this is the variable we're looking for
                 if file_var != var_key:
                     LOGGER.debug("Skipping ERA5 NetCDF file %s (variable %s doesn't match folder %s)", path, file_var, var_key)
@@ -480,8 +440,7 @@ class Era5Source:
 
     # ---- Public API ---------------------------------------------------------------------
 
-    def pressure_variables(self) -> Mapping[str, Sequence[int]]:
-        return self.pressure_variables_cfg
+
 
     def single_variables(self) -> Sequence[str]:
         return self.single_level_variables_list
@@ -946,6 +905,8 @@ class ZarrPreprocessor:
         self.time_format: str = self.config.get("time_format", "%Y%m%d%H")
         self.time_strings, self.time_points = self._build_time_axis(self.config["time_range"])
         
+        # number of parallel workers
+        self.num_workers: int = int(self.config.get("num_workers", 12))
         # Domain configuration
         domain_size = self.config.get("domain-size", (256, 256))
         if isinstance(domain_size, str):
@@ -1190,12 +1151,12 @@ class ZarrPreprocessor:
 
         # Build file indices once in the main process to avoid expensive re-indexing in each worker
         LOGGER.info("Extracting file indices for serialization to worker processes")
-        era5_index_pressure, era5_index_single = self.era5_source.get_indices()
+        era5_index_single = self.era5_source.get_indices()
         cwb_time_index = self.cwb_source.get_time_index()
         cwb_qpepre_index = self.cwb_source.get_qpepre_index()
 
 
-        max_workers = 20
+        max_workers = self.num_workers
         LOGGER.info("Using up to %d worker processes for timestep processing", max_workers)
 
         times_processed = 0
@@ -1216,7 +1177,6 @@ class ZarrPreprocessor:
                         n_era5,
                         n_cwb,
                         self.time_format,
-                        era5_index_pressure,
                         era5_index_single,
                         cwb_time_index,
                         cwb_qpepre_index,
@@ -1472,21 +1432,6 @@ class ZarrPreprocessor:
         results: List[np.ndarray] = []
         validity: List[bool] = []
 
-        for var, levels in self.era5_source.pressure_variables().items():
-            for level in levels:
-                result = self.era5_source.load_pressure_field(time_point, var, level)
-                if result is None:
-                    # Create NaN-filled array if loading failed
-                    interpolated = np.full(self.target_lat.shape, np.nan, dtype=np.float32)
-                    results.append(interpolated)
-                    validity.append(False)
-                    LOGGER.warning("ERA5 pressure field '%s' at level %s for time %s marked as invalid (missing data)", var, level, time_point)
-                else:
-                    data, src_lat, src_lon = result
-                    interpolated = self._interpolate_to_grid(data, src_lat, src_lon)
-                    results.append(interpolated)
-                    validity.append(np.isfinite(interpolated).all())
-
         for var in self.era5_source.single_variables():
             result = self.era5_source.load_single_field(time_point, var)
             if result is None:
@@ -1582,7 +1527,6 @@ def _process_timestep_worker(
     n_era5: int,
     n_cwb: int,
     time_format: str,
-    era5_index_pressure: Dict[str, Dict[Optional[int], List[NetCDFIndexEntry]]],
     era5_index_single: Dict[str, List[NetCDFIndexEntry]],
     cwb_time_index: Dict[datetime, Path],
     cwb_qpepre_index: Dict[datetime, Path],
@@ -1614,7 +1558,6 @@ def _process_timestep_worker(
         config["era5"],
         time_points,
         time_format,
-        prebuilt_index_pressure=era5_index_pressure,
         prebuilt_index_single=era5_index_single,
     )
     cwb_source = CwbSource(
@@ -1659,20 +1602,6 @@ def _process_timestep_worker(
     # Process ERA5
     era5_results = []
     era5_validity = []
-    for var, levels in era5_source.pressure_variables().items():
-        for level in levels:
-            result = era5_source.load_pressure_field(time_point, var, level)
-            if result is None:
-                # Create NaN-filled array if loading failed
-                interpolated = np.full(target_lat.shape, np.nan, dtype=np.float32)
-                era5_results.append(interpolated)
-                era5_validity.append(False)
-                LOGGER.warning("ERA5 pressure field '%s' at level %s for time %s marked as invalid (missing data)", var, level, time_point)
-            else:
-                data, src_lat, src_lon = result
-                interpolated = _bilinear_interpolate_worker(data, src_lat, src_lon, target_lat, target_lon)
-                era5_results.append(interpolated)
-                era5_validity.append(np.isfinite(interpolated).all())
     
     for var in era5_source.single_variables():
         result = era5_source.load_single_field(time_point, var)
