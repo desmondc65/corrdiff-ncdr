@@ -1,15 +1,19 @@
 #!/bin/bash
-export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+export CUDA_VISIBLE_DEVICES=1,2
+
+# --- Torchrun settings ---
+number_of_nodes=1
+gpus_per_node=2
 
 corrdiff_train="/home/master/13/dczy/code/corrdiff-ncdr/corrdiff/train.py"
 
 config="--config-name config_training_taiwan_regression.yaml"
 
 # --- Training parameters ---
-batch_size=16
-training_output_dir="/project/n/desmond/corrdiff_output/regression"
+batch_size=2
+training_output_dir="/project/n/desmond/corrdiff_output_test1/regression"
 training_duration_number_of_samples=200000
-print_progress_freq=1000
+print_progress_freq=20
 save_checkpoint_freq=25000
 save_n_recent_checkpoints=10
 validation_freq=1000
@@ -17,7 +21,7 @@ validation_steps=5
 
 
 # --- Dataset parameters ---
-zarr_dataset_path="/project/n/desmond/corrdiff_201908_11_10_test.zarr"
+zarr_dataset_path="/home/master/13/dczy/data/corrdiff_201908_11_10_test.zarr"
 img_shape_x=128
 img_shape_y=224
 # 
@@ -56,9 +60,10 @@ cutoff_date_arg=""
 if [ -n "${cutoff_date}" ]; then
     cutoff_date_arg="++dataset.cutoff_date=${cutoff_date}"
 fi
-
+  
 # execute training
-python3 ${corrdiff_train} ${config} \
+# python3 ${corrdiff_train} ${config} \
+torchrun --standalone --nnodes=${number_of_nodes} --nproc_per_node=${gpus_per_node} ${corrdiff_train} ${config} \
     hydra.run.dir=${training_output_dir} \
     ++dataset.data_path=${zarr_dataset_path} \
     ++dataset.img_shape_x=${img_shape_x} \
