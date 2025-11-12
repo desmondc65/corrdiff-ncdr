@@ -1,5 +1,5 @@
 #!/bin/bash
-export CUDA_VISIBLE_DEVICES=1,2
+export CUDA_VISIBLE_DEVICES=2,3
 
 # --- Torchrun settings ---
 number_of_nodes=1
@@ -11,7 +11,7 @@ config="--config-name config_training_taiwan_regression.yaml"
 
 # --- Training parameters ---
 batch_size=2
-training_output_dir="/project/n/desmond/corrdiff_output_test1/regression"
+training_output_dir="/project/n/desmond/corrdiff_output_test12/regression"
 training_duration_number_of_samples=200000
 print_progress_freq=20
 save_checkpoint_freq=25000
@@ -21,7 +21,7 @@ validation_steps=5
 
 
 # --- Dataset parameters ---
-zarr_dataset_path="/home/master/13/dczy/data/corrdiff_201908_11_10_test.zarr"
+zarr_dataset_path="/project/n/desmond/corrdiff_201908_11_10_test.zarr"
 img_shape_x=128
 img_shape_y=224
 # 

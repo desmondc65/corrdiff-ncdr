@@ -186,4 +186,6 @@ wandb/
 
 # log files
 *.log
-.txt
+*.txt
+
+data_cmlab
