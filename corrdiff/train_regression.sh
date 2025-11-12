@@ -1,7 +1,10 @@
 #!/bin/bash
+echo "=== 使用 nvidia-smi 檢查可用 GPU（請依輸出調整 CUDA_VISIBLE_DEVICES） ==="
+nvidia-smi
+echo "======================================================================="
 export CUDA_VISIBLE_DEVICES=2,3
 
-# --- Torchrun settings ---
+# --- Torchrun 設定 ---
 number_of_nodes=1
 gpus_per_node=2
 
@@ -9,9 +12,11 @@ corrdiff_train="/home/master/13/dczy/code/corrdiff-ncdr/corrdiff/train.py"
 
 config="--config-name config_training_taiwan_regression.yaml"
 
-# --- Training parameters ---
+# --- 訓練參數 ---
+# batch_size 請設定為 GPU 數量 (gpus_per_node * number_of_nodes) 的倍數，以確保資料平均分配
 batch_size=2
 training_output_dir="/project/n/desmond/corrdiff_output_test12/regression"
+# !!! 請修改 training_output_dir 為您可寫入的輸出路徑（儲存 checkpoint 及紀錄）
 training_duration_number_of_samples=200000
 print_progress_freq=20
 save_checkpoint_freq=25000
@@ -19,29 +24,40 @@ save_n_recent_checkpoints=10
 validation_freq=1000
 validation_steps=5
 
+# --- Hyperparameters (base_all.yaml 指標) ---
+batch_size_per_gpu="auto"
+learning_rate=0.0002
+grad_clip_threshold=null
+lr_decay=1
+lr_rampup=0
+lr_decay_rate=500000
 
-# --- Dataset parameters ---
+# --- 資料集參數 ---
 zarr_dataset_path="/project/n/desmond/corrdiff_201908_11_10_test.zarr"
+# !!! 請修改 zarr_dataset_path 以指向您實際的 Zarr 資料集路徑
 img_shape_x=128
 img_shape_y=224
-# 
+# 輸入 channel 對照：0=q250, 1=q500, 2=q850, 3=q1000, 4=t250, 5=t500, 6=t850, 7=t1000,
+# 8=u250, 9=u500, 10=u850, 11=u1000, 12=v250, 13=v500, 14=v850, 15=v1000,
+# 16=z250, 17=z500, 18=z850, 19=z1000, 20=u10, 21=v10, 22=mslp, 23=tcwv, 24=sp, 25=t2m
 in_channels=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25]
-out_channels=[0,1,2,3,4]
+# 輸出 channel 對照：0=T2, 1=umet10, 2=vmet10, 3=qpepre
+out_channels=[0,1,2,3]
 
-# --- Train/Validation Split ---
-# Cutoff date for splitting train and validation datasets
-# Format: 'YYYY-MM-DD' or 'YYYYMMDD' or 'YYYY-MM-DD HH:MM:SS'
-# Times before this date are used for training, times on or after for validation
+# --- 訓練/驗證切分 ---
+# 根據 cutoff_date 切分訓練與驗證資料
+# 格式：'YYYY-MM-DD' 或 'YYYYMMDD' 或 'YYYY-MM-DD HH:MM:SS'
+# 此日期（含時間）之前為訓練資料，當日/之後為驗證資料
 # 
-# Examples based on your dataset (2019-08-01 to 2019-08-31):
-#   cutoff_date="2019-08-20"       -> Train: Aug 1-19, Valid: Aug 20-31
-#   cutoff_date="2019-08-25"       -> Train: Aug 1-24, Valid: Aug 25-31
-#   cutoff_date="2019-08-20 12:00:00" -> Train: before Aug 20 12:00, Valid: Aug 20 12:00 onwards
+# 依 2019-08-01 至 2019-08-31 的資料範例：
+#   cutoff_date="2019-08-20"       -> 訓練：8/1-8/19，驗證：8/20-8/31
+#   cutoff_date="2019-08-25"       -> 訓練：8/1-8/24，驗證：8/25-8/31
+#   cutoff_date="2019-08-20 12:00:00" -> 訓練：8/20 12:00 前，驗證：8/20 12:00 起
 # 
-# Leave empty (cutoff_date="") or comment out to use default year 2021 split
+# 若留空 (cutoff_date="") 或註解掉，將使用預設的 2021 年切分
 cutoff_date="2019-08-20"
 
-# --- Model parameters ---
+# --- 模型參數 ---
 unetblock=(1 2 2 2)
 mult=1
 pylist=""
@@ -54,15 +70,16 @@ done
 unetblock=[${pylist:0:-1}]
 self_att=[$[${img_shape_y}/${mult}]]
 model_channels=64
+dataloader_workers=4
+songunet_checkpoint_level=0
 
-# Build cutoff_date argument if set
+# 建立 cutoff_date 參數（如有設定）
 cutoff_date_arg=""
 if [ -n "${cutoff_date}" ]; then
     cutoff_date_arg="++dataset.cutoff_date=${cutoff_date}"
 fi
   
-# execute training
-# python3 ${corrdiff_train} ${config} \
+# 執行訓練（使用 torchrun 啟動多 GPU）
 torchrun --standalone --nnodes=${number_of_nodes} --nproc_per_node=${gpus_per_node} ${corrdiff_train} ${config} \
     hydra.run.dir=${training_output_dir} \
     ++dataset.data_path=${zarr_dataset_path} \
@@ -72,9 +89,17 @@ torchrun --standalone --nnodes=${number_of_nodes} --nproc_per_node=${gpus_per_no
     ++dataset.out_channels=${out_channels} \
     ${cutoff_date_arg} \
     ++training.hp.total_batch_size=${batch_size} \
+    ++training.hp.batch_size_per_gpu=${batch_size_per_gpu} \
     ++training.hp.training_duration=${training_duration_number_of_samples} \
+    ++training.hp.lr=${learning_rate} \
+    ++training.hp.grad_clip_threshold=${grad_clip_threshold} \
+    ++training.hp.lr_decay=${lr_decay} \
+    ++training.hp.lr_rampup=${lr_rampup} \
+    ++training.hp.lr_decay_rate=${lr_decay_rate} \
     ++training.perf.use_apex_gn=False \
 	  ++training.perf.torch_compile=False \
+    ++training.perf.dataloader_workers=${dataloader_workers} \
+    ++training.perf.songunet_checkpoint_level=${songunet_checkpoint_level} \
     ++training.hp.fp_optimizations=amp-bf16 \
     ++training.io.metrics_dir=${training_output_dir}/metrics \
     ++training.io.checkpoint_dir=${training_output_dir}/checkpoints \
