@@ -27,6 +27,44 @@ This repository adapts NVIDIA **CorrDiff** for Taiwan-specific datasets: **RWRF*
 
 ---
 
+## 專案流程圖 
+```mermaid
+flowchart TD
+  %% 原始資料
+  A["ERA5 NetCDF (每月)"]
+  B["RWRF NetCDF (每小時)"]
+  C["QPEPRE 純文字 (每小時)"]
+
+  %% ERA5 每月轉每小時 前處理
+  A --> A1[將 ERA5 - 每月轉為每小時]
+  A1 --> A2["ERA5 NetCDF (每小時)"]
+
+  %% 轉換為 Zarr 儲存
+  subgraph Zarr_Conversion [轉換為 Zarr 儲存]
+    direction TB
+    A2 --> Z1[ERA5 轉為 Zarr 輸入]
+    B  --> Z2[RWRF 轉為 Zarr 目標]
+    C  --> Z3[QPEPRE 轉為 Zarr 目標]
+  end
+
+  %% 資料集建置
+  Z1 --> D1[建立資料集 輸入]
+  Z2 --> D2[建立資料集 目標]
+  Z3 --> D2
+  D1 --> D3[對齊 輸入 與 目標]
+  D2 --> D3
+
+  %% 訓練流程
+  subgraph Training [模型訓練]
+    direction TB
+    D3 --> R1[訓練 Regression 模型]
+    R1 --> CKPT[Regression 檢查點]
+    CKPT --> DFM[訓練 Diffusion 模型]
+  end
+```
+
+---
+
 ## 環境設置
 1. 使用conda 建立虛擬環境，並安裝所需套件：
 
