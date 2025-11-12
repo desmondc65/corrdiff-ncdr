@@ -16,8 +16,9 @@
 - [模型訓練](#模型訓練)
   - [Regression 模型訓練](#regression-模型訓練)
   - [Diffusion 模型訓練](#diffusion-模型訓練)
-- [常見問題 / Troubleshooting](#常見問題--troubleshooting)
-- [授權與引用 / License & Citation](#授權與引用--license--citation)
+- [推論 / Generation](#推論--generation)
+  - [NCDR 產生腳本](#ncdr-產生腳本)
+  - [樣本評分（score_samples.py）](#樣本評分score_samplespy)
 
 ---
 
@@ -148,4 +149,54 @@ cutoff_date=#資料集切割日期#
 ```bash
 bash corrdiff/train_diffusion.sh
 ```
+---
+
+## 推論 / Generation
+
+### NCDR 產生腳本
+
+- 推論腳本：`corrdiff/generate_ncdr.sh`
+- 詳細解說：`corrdiff/generate_ncdr.md`
+
+執行順序建議：
+1. **確認 GPU 狀態**  
+   腳本開頭會自動執行 `nvidia-smi`。若要鎖定特定顯示卡，可自行在腳本加入 `export CUDA_VISIBLE_DEVICES=...`。
+2. **編輯必填參數**  
+   - `output_dir`：Hydra 輸出目錄。
+   - `dataset_path`：Zarr 資料集來源。
+   - `regression_checkpoint_path` / `diffusion_checkpoint_path`：回歸與擴散模型的 `.mdlus` 檔案的路徑。
+   - `inference_nc_output_path`：最終 NetCDF 推論檔儲存位置。
+   - `num_ensembles`：生成的樣本數量。
+   - `times`：ISO 8601 格式的推論時間，可用逗號分隔多個時間點。
+3. **維持通道設定**  
+   預設 `in_channels` 0–25 對應 `q250` ~ `t2m`，`out_channels` 0–3 對應 `T2 / umet10 / vmet10 / qpepre`。除非訓練時有修改，建議保持相同順序。
+4. **執行**  
+   ```bash
+   bash corrdiff/generate_ncdr.sh
+   ```
+   若想先檢查參數，可將腳本最後一行的 `python generate.py ...` 改成 `echo python generate.py ...` 進行 dry-run。
+
+推論完成後，會在 `inference_nc_output_path` 指定的位置產生 NetCDF 檔，可搭配 xarray、Panoply 或自訂視覺化工具進行分析。
+
+---
+
+### 樣本評分（score_samples.py）
+
+推論完成後，可使用 `corrdiff/score_samples.py` 計算 RMSE、CRPS、標準差、MAE 等指標，快速評估模型品質。
+
+1. **準備輸入**  
+   使用 `generate.py` 或 `generate_ncdr.sh` 產生的 NetCDF，需同時包含 `prediction` 與 `truth` group。
+2. **執行範例**  
+   ```bash
+   python corrdiff/score_samples.py \
+     /path/to/generated.nc \
+     /path/to/scores.nc \
+     --n-ensemble 32
+   ```
+   - 第一個參數：推論輸出檔路徑  
+   - 第二個參數：評分結果輸出檔  
+   - `--n-ensemble`（選填）：限制使用前 N 個 ensemble 成員（預設 `-1` 代表全部）
+3 **輸出內容**  
+   會生成含 `metric` 維度的 NetCDF（`rmse`、`crps`、`std_dev`、`mae`），並保留 `time` / `lat` / `lon` 座標，方便後續視覺化或統計分析。
+
 ---

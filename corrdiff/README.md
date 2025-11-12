@@ -11,6 +11,9 @@
     - [Training the regression model](#training-the-regression-model)
     - [Training the diffusion model](#training-the-diffusion-model)
     - [Generation](#generation)
+  - [NCDR Generation Workflow](#ncdr-generation-workflow)
+    - [Script Overview](#script-overview)
+    - [Configuration Checklist](#configuration-checklist)
   - [Another example: Taiwan dataset](#another-example-taiwan-dataset)
     - [Dataset \& Datapipe](#dataset--datapipe)
     - [Training the models](#training-the-models)
@@ -176,6 +179,29 @@ The output is saved as a NetCDF4 file containing three groups:
 - `prediction`: The CorrDiff model predictions
 
 You can analyze the results using the Python NetCDF4 library or visualization tools of your choice.
+
+## NCDR Generation Workflow
+
+Use this workflow when you need to reproduce the Taiwan → NCDR inference pipeline with the provided helper assets.
+
+### Script Overview
+
+- `generate_ncdr.sh` invokes `generate.py` with the Taiwan-specific dataset geometry and channel ordering. The script also prints `nvidia-smi` output before launching inference so you can confirm which GPUs are idle.
+- All critical overrides (Hydra output directory, dataset path, ensemble count, timestamps, checkpoint locations, NetCDF filename) are centralized near the top of the script for quick editing.
+- Channel indices follow the same ordering as the regression/diffusion training scripts: inputs `0-25` map to `q250` through `t2m`, and outputs `0-3` map to `T2`, `umet10`, `vmet10`, `qpepre`.
+- See [generate_ncdr.md](generate_ncdr.md) for a detailed checklist, channel tables, and dry-run guidance.
+
+### Configuration Checklist
+
+Before running `bash generate_ncdr.sh`, confirm:
+
+1. **Paths exist** – Update `output_dir`, `dataset_path`, `regression_checkpoint_path`, `diffusion_checkpoint_path`, and `inference_nc_output_path` to match your filesystem.
+2. **Image shapes align** – `img_shape_x`/`img_shape_y` must reflect the stored Zarr dataset; mismatches cause tensor shape errors.
+3. **Channels match training** – Only change `in_channels`/`out_channels` if you trained on a different variable ordering.
+4. **Timestamps are valid** – Populate `times` with one or more ISO 8601 timestamps present in the dataset (comma-separated for multiple entries).
+5. **Ensemble size fits hardware** – Choose `num_ensembles` based on available GPU memory; large ensembles can be split across multiple runs.
+
+With those edits in place, execute the script directly or replace the final `python generate.py ...` command with `echo` for a dry-run that prints the resolved Hydra overrides.
 
 ## Another example: Taiwan dataset
 
