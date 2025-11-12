@@ -74,17 +74,10 @@ def reshape_fields(
     if roll:
         img = np.roll(img, y_roll, axis=-1)
 
-    # print shape of img to debug.txt by appending in reshape_fields
-    with open("debug.txt", "a") as f:
-        f.write(f"Reshaped img shape before final reshape: {img.shape}\n")  
-    
+
     # Get actual spatial dimensions after cropping
     actual_height = img.shape[2]
     actual_width = img.shape[3]
-    # print actual dimensions to debug.txt
-    with open("debug.txt", "a") as f:
-        f.write(f"Actual height: {actual_height}, Actual width: {actual_width}\n")
-        
     
     if inp_or_tar == "inp":
         img = np.reshape(img, (n_channels * (n_history + 1), actual_height, actual_width))

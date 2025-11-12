@@ -477,14 +477,6 @@ class ZarrDataset(DownscalingDataset):
         self.n_history = n_history
         self.min_path = min_path
         self.max_path = max_path
-        # write apend about info to dataset_corrdiff.txt
-        with open("dataset_corrdiff.txt", "a") as f:
-            f.write(f"Dataset in_channels: {self.in_channels}\n")
-            f.write(f"Dataset out_channels: {self.out_channels}\n")
-            f.write(f"Dataset img_shape: ({self.img_shape_x}, {self.img_shape_y})\n")
-            f.write(f"Dataset ds_factor: {self.ds_factor}\n")
-            f.write(f"Dataset n_history: {self.n_history}\n")
-            f.write(f"Dataset normalization: {normalization}\n")
         self.global_means_path = (
             to_absolute_path(global_means_path)
             if (global_means_path is not None)
@@ -503,10 +495,7 @@ class ZarrDataset(DownscalingDataset):
 
     def __getitem__(self, idx):
         (target, input) = self._dataset[idx]
-        # print shape of input and target to debug.txt by appending
-        with open("debug.txt", "a") as f:
-            f.write(f"Original input shape: {input.shape}\n")
-            f.write(f"Original target shape: {target.shape}\n")
+
         
         # crop and downsamples
         # rolling
@@ -519,10 +508,7 @@ class ZarrDataset(DownscalingDataset):
         input = input[self.in_channels, :, :]
         target = target[self.out_channels, :, :]
 
-        # print shape of input and target to debug.txt by appending after channel selection
-        with open("debug.txt", "a") as f:
-            f.write(f"After channel selection input shape: {input.shape}\n")
-            f.write(f"After channel selection target shape: {target.shape}\n")
+
 
         if self.ds_factor > 1:
             target = self._create_lowres_(target, factor=self.ds_factor)
