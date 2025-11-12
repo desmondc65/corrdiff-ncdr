@@ -96,13 +96,14 @@ flowchart TD
 ---
     
 ## 資料預處理 
-### ERA5 NC 月資料集轉換為小時資料集
-請先將 ERA5 月尺度 NetCDF 檔案切分為每小時小檔，以利後續轉換為 Zarr 格式。
-[ERA5 NC 月資料集轉換為小時資料集指引](data_preprocessing/split_month_to_daily_nc/split_month_to_daily_nc.md)  已有詳細指引，請參考該文件進行操作。
+- ### ERA5 NC 月資料集轉換為小時資料集
+  - 請先將 ERA5 NC 月資料集 檔案切分為每小時小檔，以利後續轉換為 Zarr 格式。
 
-### NC轉換為Zarr格式
+  - [ERA5 NC 月資料集轉換為小時資料集指引](data_preprocessing/split_month_to_daily_nc/split_month_to_daily_nc.md)  請參考該文件進行操作。
 
-請參考 [NC轉換為Zarr格式指引](data_preprocessing/nc_to_zarr/nc_to_zarr.md) 進行操作。
+- ### NC轉換為Zarr格式
+
+  - 請參考 [NC轉換為Zarr格式指引](data_preprocessing/nc_to_zarr/nc_to_zarr.md) 進行操作。
 
 ---
 
@@ -122,6 +123,10 @@ cutoff_date=#資料集切割日期#
 
 其他參數可視需求調整。
 
+執行腳本：
+```bash
+bash corrdiff/train_regression.sh
+```
 ---
 
 ### Diffusion 模型訓練
@@ -139,7 +144,8 @@ cutoff_date=#資料集切割日期#
 
 其他參數可視需求調整。
 
+執行腳本：
+```bash
+bash corrdiff/train_diffusion.sh
+```
 ---
-
-## 其他
-待補充
