@@ -19,7 +19,7 @@ config="--config-name config_training_taiwan_regression.yaml"
 
 # --- 訓練參數 ---
 # batch_size 請設定為 GPU 數量 (gpus_per_node * number_of_nodes) 的倍數，以確保資料平均分配
-batch_size=2
+batch_size=64
 training_output_dir="/work/jasjou71/code/corrdiff-ncdr/corrdiff/nano5_output/test_1_month_regression"
 # !!! 請修改 training_output_dir 為您可寫入的輸出路徑（儲存 checkpoint 及紀錄）
 training_duration_number_of_samples=200000
