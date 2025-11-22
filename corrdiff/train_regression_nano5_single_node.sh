@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=corrdiff_test_1_month_reg   # Changed for clarity
-#SBATCH --partition=normal
+#SBATCH --partition=normal2
 #SBATCH --account=MST111414
 #SBATCH --nodes=1                         # Already set to 1
 #SBATCH --ntasks-per-node=1
