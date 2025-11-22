@@ -19,7 +19,7 @@ source $(conda info --base)/etc/profile.d/conda.sh
 conda activate corrdiff_env
 
 corrdiff_train="/work/jasjou71/code/corrdiff-ncdr/corrdiff/train.py"
-config="--config-name config_training_taiwan_difussion.yaml"
+config="--config-name config_training_taiwan_diffusion.yaml"
 
 # --- 訓練參數 ---
 # batch_size 請設定為 GPU 數量 (gpus_per_node * number_of_nodes) 的倍數，以確保資料平均分配
