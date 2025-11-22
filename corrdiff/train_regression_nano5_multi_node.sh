@@ -103,8 +103,7 @@ if [ -n "${cutoff_date}" ]; then
 fi
   
 # 執行訓練（使用 torchrun 啟動多 GPU）
-srun --mpi=pmix bash -lc "
-    torchrun  \ 
+srun --mpi=pmix bash -lc "torchrun \
     --nnodes ${SLURM_NNODES} \
     --nproc_per_node ${NPROC} \
     --rdzv_id ${SLURM_JOB_ID} \
@@ -128,7 +127,7 @@ srun --mpi=pmix bash -lc "
     ++training.hp.lr_rampup=${lr_rampup} \
     ++training.hp.lr_decay_rate=${lr_decay_rate} \
     ++training.perf.use_apex_gn=False \
-	  ++training.perf.torch_compile=False \
+    ++training.perf.torch_compile=False \
     ++training.perf.dataloader_workers=${dataloader_workers} \
     ++training.perf.songunet_checkpoint_level=${songunet_checkpoint_level} \
     ++training.hp.fp_optimizations=amp-bf16 \
@@ -141,5 +140,4 @@ srun --mpi=pmix bash -lc "
     ++training.io.validation_steps=${validation_steps} \
     ++model.model_args.channel_mult=${unetblock} \
     ++model.model_args.attn_resolutions=${self_att} \
-    ++model.model_args.model_channels=${model_channels} \
-"
+    ++model.model_args.model_channels=${model_channels}"
