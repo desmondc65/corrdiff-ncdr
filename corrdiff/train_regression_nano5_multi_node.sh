@@ -40,7 +40,7 @@ config="--config-name config_training_taiwan_regression.yaml"
 batch_size=64
 training_output_dir="/work/jasjou71/code/corrdiff-ncdr/corrdiff/nano5_output/test_1_month_regression"
 # !!! 請修改 training_output_dir 為您可寫入的輸出路徑（儲存 checkpoint 及紀錄）
-training_duration_number_of_samples=200000
+training_duration_number_of_samples=20000000
 print_progress_freq=20
 save_checkpoint_freq=25000
 save_n_recent_checkpoints=10
