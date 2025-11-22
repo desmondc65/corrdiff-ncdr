@@ -5,7 +5,7 @@
 #SBATCH --nodes=1                         # Already set to 1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=12
-#SBATCH --gpus-per-node=1                 # MODIFIED: Changed from 8 to 4
+#SBATCH --gpus-per-node=4                 # MODIFIED: Changed from 8 to 4
 #SBATCH --time=24:00:00
 #SBATCH --output=slurm_logs_corrdiff/%x/%j.out # Changed for clarity
 #SBATCH --error=slurm_logs_corrdiff/%x/%j.err  # Changed for clarity
