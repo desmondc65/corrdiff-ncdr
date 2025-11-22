@@ -1,0 +1,122 @@
+# 網域設定
+domain-size: [224, 128]  # [緯度(lat), 經度(long)]
+lon-bounds: [119.75, 122.25]  # 經度的 [min, max]
+lat-bounds: [21.6, 25.6]    # 緯度的 [min, max]
+
+# 【需更換】平行處理的 worker 數量
+num_worker: 30
+
+# 全域處理範圍的時間戳記格式（Python strftime/strptime 語法）
+time_format: "%Y%m%d%H"
+
+# 【需更換】包含式處理範圍；dt_hours 定義連續時間步之間的間隔
+time_range:
+  start: "2022010100"  # 第一個時間步（符合 time_format）YYYYMMDDHH
+  end: "2022013118"    # 最後一個時間步（符合 time_format）YYYYMMDDHH
+  dt_hours: 6          # 時間步之間的間隔（小時）
+
+# ERA5 資料擷取選項
+era5:
+  # 【需更換】包含 ERA5 資料檔案的根目錄（小時解析度 NetCDF 檔案）
+  root_dir: "/work/jasjou71/data/test_1_month_data/ERA5_nc_hourly"
+
+  # 檔名中的日期時間格式（用於推斷 NetCDF 檔案的涵蓋範圍）
+  filename_time_format: "%Y%m%dT%H"
+
+  # NetCDF 檔案內部的時間變數名稱
+  time_variable: "valid_time"
+
+  # 所有列為單層變數的清單（包含先前的氣壓層變數）
+  single_level_variables:
+    - "q250"
+    - "q500"
+    - "q850"
+    - "q1000"
+    - "t250"
+    - "t500"
+    - "t850"
+    - "t1000"
+    - "u250"
+    - "u500"
+    - "u850"
+    - "u1000"
+    - "v250"
+    - "v500"
+    - "v850"
+    - "v1000"
+    - "z250"
+    - "z500"
+    - "z850"
+    - "z1000"
+    - "u10"
+    - "v10"
+    - "mslp"
+    - "tcwv"
+    - "sp"
+    - "t2m"
+
+  # 可選的變數別名（人類可讀）
+  variable_mapping:
+    q250: "q250"
+    q500: "q500"
+    q850: "q850"
+    q1000: "q1000"
+    t250: "t250"
+    t500: "t500"
+    t850: "t850"
+    t1000: "t1000"
+    u250: "u250"
+    u500: "u500"
+    u850: "u850"
+    u1000: "u1000"
+    v250: "v250"
+    v500: "v500"
+    v850: "v850"
+    v1000: "v1000"
+    z250: "z250"
+    z500: "z500"
+    z850: "z850"
+    z1000: "z1000"
+    u10: "u10"
+    v10: "v10"
+    tcwv: "tcwv"
+    sp: "sp"
+    t2m: "t2m"
+    mslp: "mslp"
+
+# RWRF (CWB) NetCDF 選項
+cwb:
+  # 【需更換】包含每小時 WRF NetCDF 輸出的父目錄 
+  root_dir: "/work/jasjou71/data/RWRF"
+
+  # 【需更換】QPEPRE 降水量文字檔案路徑
+  qpepre_path: "/work/jasjou71/data/obs_1hrRain"
+
+  # 用於定位個別每小時 WRF 檔案的遞迴 glob 模式
+  file_patterns:
+    - "**/wrfout_d01_*_interp"
+
+  # 每個 WRF 檔名中嵌入的日期時間字串（用於將檔案映射到時間步）
+  filename_time_format: "%Y-%m-%d_%H"
+
+  # 要擷取的地面/單層 NetCDF 變數
+  single_level_variables:
+    - "T2"
+    - "umet10"
+    - "vmet10"
+    - "qpepre"
+  
+  
+  # RWRF 變數的可選別名
+  variable_mapping:
+    T2: T2"
+    umet10: "umet10"
+    vmet10: "vmet10"
+    qpepre: "qpepre"
+
+
+# 輸出 Zarr 儲存設定
+output:
+  path: "/work/jasjou71/data/test_1_month_data/corrdiff_zarr"  # 【需更換】合併 Zarr 資料集的目標路徑
+  zarr_format: 2              # 使用 Zarr v2 格式（建議以保持相容性）
+  consolidated: null          # 設為 true 以啟用合併後設資料，false/null 則否
