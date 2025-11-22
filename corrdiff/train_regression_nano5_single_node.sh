@@ -13,8 +13,12 @@
 
 # --- Environment setup ---
 export NPROC=$SLURM_GPUS_ON_NODE
-corrdiff_train="/work/jasjou71/code/corrdiff-ncdr/corrdiff/train.py"
 
+# Initialize Conda (Standard method for Slurm scripts)
+source $(conda info --base)/etc/profile.d/conda.sh
+conda activate corrdiff_env
+
+corrdiff_train="/work/jasjou71/code/corrdiff-ncdr/corrdiff/train.py"
 config="--config-name config_training_taiwan_regression.yaml"
 
 # --- 訓練參數 ---
