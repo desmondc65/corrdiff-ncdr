@@ -8,6 +8,9 @@
 
 ## 目錄 / Table of Contents
 - [專案簡介](#專案簡介)
+- [專案檔案結構](#專案檔案結構)
+- [訓練流程概述](#訓練流程概述)
+- [專案流程圖](#專案流程圖)
 - [環境設置](#環境設置)
 - [資料預處理](#資料預處理)
   - [ERA5 NC 月資料集轉換為小時資料集](#era5-nc-月資料集轉換為小時資料集)
@@ -24,6 +27,100 @@
 ## 專案簡介
 本專案引用自 NVIDIA **Physics‑NeMo** 專案中的 **CorrDiff** 模型，並針對台灣的氣象觀測與模式資料（RWRF、ERA5、QPEPRE）做客製調整與擴充。  
 This repository adapts NVIDIA **CorrDiff** for Taiwan-specific datasets: **RWRF**, **ERA5**, and **QPEPRE**.
+
+---
+
+## 專案檔案結構
+
+```
+corrdiff-ncdr/
+├── README.md                          # 專案說明文件
+├── LICENSE                            # 授權文件
+├── pyproject.toml                     # Python 專案配置               
+│
+├── corrdiff/                          # CorrDiff 核心模組
+│   ├── train.py                       # 訓練主程式
+│   ├── generate.py                    # 推論主程式
+│   ├── score_samples.py              # 評分工具
+│   │
+│   ├── train_regression.sh           # Regression 訓練腳本（一般環境）
+│   ├── train_regression.md           # Regression 訓練說明
+│   ├── train_regression_nano5_single_node.sh  # nano5 單節點 Regression
+│   ├── train_regression_nano5_multi_node.sh   # nano5 多節點 Regression
+│   │
+│   ├── train_diffusion.sh            # Diffusion 訓練腳本（一般環境）
+│   ├── train_diffusion.md            # Diffusion 訓練說明
+│   ├── train_diffusion_nano5_single_node.sh   # nano5 單節點 Diffusion
+│   ├── train_diffusion_nano5_multi_node.sh    # nano5 多節點 Diffusion
+│   │
+│   ├── generate_ncdr.sh              # 推論腳本（一般環境）
+│   ├── generate_ncdr.md              # 推論說明
+│   ├── generate_ncdr_nano5.sh        # nano5 推論腳本
+│   │
+│   ├── conf/                         # Hydra 配置檔案
+│   │   ├── config_training_taiwan_regression.yaml
+│   │   ├── config_training_taiwan_diffusion.yaml
+│   │   ├── config_generate_taiwan.yaml
+│   │   └── base/                     # 基礎配置
+│   │
+│   ├── datasets/                     # 資料集相關模組
+│   │   ├── __init__.py
+│   │   ├── base.py
+│   │   ├── cwb.py                    # CWB 資料處理
+│   │   ├── dataset.py
+│   │   ├── img_utils.py
+│   │   ├── norm.py
+│   │   └── test_cwb.py
+│   │
+│   ├── helpers/                      # 輔助工具
+│   │   ├── generate_helpers.py
+│   │   └── train_helpers.py
+│   │
+│   ├── inference/                    # 推論相關工具
+│   │   ├── concat.py
+│   │   ├── plot_multiple_samples.py
+│   │   ├── plot_single_sample.py
+│   │   ├── power_spectra.py
+│   │   └── read_netcdf.py
+│   │
+│   ├── metrics/                      # 評估指標
+│   ├── output/                       # 訓練輸出
+│   ├── tensorboard/                  # TensorBoard 日誌
+│   ├── wandb/                        # Weights & Biases 日誌
+│   └── test/                         # 測試腳本
+│
+├── data_preprocessing/               # 資料預處理工具
+│   ├── split_month_to_daily_nc/     # ERA5 月檔切分為小時檔
+│   │   ├── split_month_to_daily_nc.py
+│   │   ├── split_month_to_daily_nc.yaml
+│   │   └── split_month_to_daily_nc.md
+│   │
+│   ├── nc_to_zarr/                  # NetCDF 轉 Zarr
+│   │   ├── nc_to_zarr.py
+│   │   ├── nc_to_zarr_config.yaml
+│   │   └── nc_to_zarr.md
+│   │
+│   ├── inspect_era5_nc/             # ERA5 檔案檢查
+│   ├── plot_zarr/                   # Zarr 視覺化
+│   ├── print_zarr_info/             # Zarr 資訊輸出
+│   └── zarr_nan_check/              # Zarr NaN 檢查
+│
+└── physicsnemo/                      # NVIDIA Physics-NeMo 模組
+
+```
+
+---
+
+## 訓練流程概述
+1. 資料預處理：將 ERA5 月尺度 NetCDF 切分為小時檔，並轉換為 Zarr 格式。
+  - [ERA5 NC 月資料集轉換為小時資料集](#era5-nc-月資料集轉換為小時資料集)
+  - [NC → Zarr 轉換](#nc轉換為zarr格式)
+2. 模型訓練：
+  - [Regression 模型訓練](#regression-模型訓練)
+  - [Diffusion 模型訓練](#diffusion-模型訓練)
+3. 推論：使用已訓練好的模型生成 NCDR 所需的氣象預測結果。
+  - [推論 / Inference](#推論--generation)
+  - [樣本評分（score_samples.py）](#樣本評分score_samplespy)
 
 ---
 
@@ -607,28 +704,136 @@ sbatch corrdiff/train_diffusion_nano5_multi_node.sh
 
 ### NCDR 產生腳本
 
-- 推論腳本：`corrdiff/generate_ncdr.sh`
-- 詳細解說：`corrdiff/generate_ncdr.md`
+本節說明如何使用已訓練好的 Regression 和 Diffusion 模型進行推論，生成 NCDR 所需的氣象預測結果。
 
-執行順序建議：
+#### 推論腳本
+
+提供兩種推論腳本：
+- **一般環境**：`corrdiff/generate_ncdr.sh`
+- **nano5**：`corrdiff/generate_ncdr_nano5.sh`
+
+#### 必填參數
+
+在執行推論前，需修改以下參數：
+
+| 參數 | 說明 | 範例 |
+|------|------|------|
+| `output_dir` | Hydra 輸出目錄（log/暫存輸出位置） | `/path/to/output/generate` |
+| `dataset_path` | Zarr 資料集路徑（與訓練時使用的資料集一致） | `/path/to/dataset.zarr` |
+| `regression_checkpoint_path` | Regression 模型檢查點路徑（.mdlus 檔案） | `/path/to/regression/UNet.0.500000.mdlus` |
+| `diffusion_checkpoint_path` | Diffusion 模型檢查點路徑（.mdlus 檔案） | `/path/to/diffusion/EDMPrecondSuperResolution.0.250000.mdlus` |
+| `inference_nc_output_path` | 最終 NetCDF 推論檔儲存位置 | `/path/to/output/ncdr_generation.nc` |
+
+#### 推論參數
+
+| 參數 | 說明 | 範例 |
+|------|------|------|
+| `num_ensembles` | 生成的樣本數量（ensemble 成員數） | 64 |
+| `times` | ISO 8601 格式的推論時間，可用逗號分隔多個時間點 | `"2022-01-21T00:00:00"` 或 `"2021-02-02T00:00:00,2021-03-02T00:00:00"` |
+
+#### 資料集參數
+
+| 參數 | 說明 | 預設值 |
+|------|------|--------|
+| `img_shape_x` | 資料的橫向像素（需與資料集一致） | 128 |
+| `img_shape_y` | 資料的縱向像素（需與資料集一致） | 224 |
+
+#### 通道設定
+
+**輸入通道（in_channels）**：
+
+| 索引 | 變數 | 索引 | 變數 | 索引 | 變數 |
+|------|------|------|------|------|------|
+| 0 | q250 | 9 | u500 | 18 | z850 |
+| 1 | q500 | 10 | u850 | 19 | z1000 |
+| 2 | q850 | 11 | u1000 | 20 | u10 |
+| 3 | q1000 | 12 | v250 | 21 | v10 |
+| 4 | t250 | 13 | v500 | 22 | mslp |
+| 5 | t500 | 14 | v850 | 23 | tcwv |
+| 6 | t850 | 15 | v1000 | 24 | sp |
+| 7 | t1000 | 16 | z250 | 25 | t2m |
+| 8 | u250 | 17 | z500 | - | - |
+
+**輸出通道（out_channels）**：
+
+| 索引 | 變數 |
+|------|------|
+| 0 | T2 |
+| 1 | umet10 |
+| 2 | vmet10 |
+| 3 | qpepre |
+
+> **注意**：通道設定應與訓練時使用的順序保持一致。
+
+#### 執行方式
+
+##### 一般環境
+
 1. **確認 GPU 狀態**  
-   腳本開頭會自動執行 `nvidia-smi`。若要鎖定特定顯示卡，可自行在腳本加入 `export CUDA_VISIBLE_DEVICES=...`。
-2. **編輯必填參數**  
-   - `output_dir`：Hydra 輸出目錄。
-   - `dataset_path`：Zarr 資料集來源。
-   - `regression_checkpoint_path` / `diffusion_checkpoint_path`：回歸與擴散模型的 `.mdlus` 檔案的路徑。
-   - `inference_nc_output_path`：最終 NetCDF 推論檔儲存位置。
-   - `num_ensembles`：生成的樣本數量。
-   - `times`：ISO 8601 格式的推論時間，可用逗號分隔多個時間點。
-3. **維持通道設定**  
-   預設 `in_channels` 0–25 對應 `q250` ~ `t2m`，`out_channels` 0–3 對應 `T2 / umet10 / vmet10 / qpepre`。除非訓練時有修改，建議保持相同順序。
-4. **執行**  
+   腳本開頭會自動執行 `nvidia-smi`。若要鎖定特定顯示卡，可在腳本中加入：
+   ```bash
+   export CUDA_VISIBLE_DEVICES=0,1
+   ```
+
+2. **執行推論**
    ```bash
    bash corrdiff/generate_ncdr.sh
    ```
-   若想先檢查參數，可將腳本最後一行的 `python generate.py ...` 改成 `echo python generate.py ...` 進行 dry-run。
 
-推論完成後，會在 `inference_nc_output_path` 指定的位置產生 NetCDF 檔，可搭配 xarray、Panoply 或自訂視覺化工具進行分析。
+3. **Dry-run 模式**（檢查參數）
+   若想先檢查參數而不實際執行，可將腳本最後一行的 `python generate.py ...` 改成 `echo python generate.py ...`。
+
+##### nano5
+
+使用 SLURM 提交作業：
+
+```bash
+sbatch corrdiff/generate_ncdr_nano5.sh
+```
+
+**nano5 腳本特點**：
+- 使用 `--nodes=1` 與 `--gpus-per-node=1`（可依 nano5 節點可用 GPU 數調整）
+- 自動設定 Conda 環境
+- SLURM 輸出位於 `${output_dir}/%x/%j.out` 和 `.err`
+- 透過 `srun` 執行推論腳本
+
+#### 推論時間設定
+
+`times` 參數支援以下格式：
+
+**單一時間點**：
+```bash
+times="2022-01-21T00:00:00"
+```
+
+**多個時間點**（逗號分隔）：
+```bash
+times="2021-02-02T00:00:00,2021-03-02T00:00:00,2021-04-02T00:00:00"
+```
+
+時間格式必須為 **ISO 8601** 標準：`YYYY-MM-DDTHH:MM:SS`
+
+#### 輸出結果
+
+推論完成後，會在 `inference_nc_output_path` 指定的位置產生 NetCDF 檔案，包含：
+- **prediction** group：模型預測結果（包含所有 ensemble 成員）
+- **truth** group：真實觀測值（用於後續評分）
+- 時間、經緯度座標資訊
+
+可搭配以下工具進行分析：
+- **xarray**：Python 資料分析
+- **Panoply**：視覺化檢視
+- 自訂視覺化工具
+
+#### 記憶體與效能考量
+
+- `num_ensembles`：數量越大，GPU 記憶體需求越高，請依可用資源調整
+- 推論時間點數量：多個時間點會循序處理，總時間與時間點數量成正比
+- GPU 數量：nano5 腳本預設使用 1 個 GPU，可依需求調整 `--gpus-per-node`
+
+#### 詳細說明
+
+完整參數說明請參考：[generate_ncdr.md](corrdiff/generate_ncdr.md)
 
 ---
 
