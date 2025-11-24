@@ -27,7 +27,7 @@ batch_size=64
 training_output_dir="/work/jasjou71/code/corrdiff-ncdr/corrdiff/nano5_output/test_1_month_corr_diff"
 # !!! 請修改 training_output_dir 為您可寫入的輸出路徑（儲存 checkpoint 及紀錄）
 training_duration_number_of_samples=20000000
-regression_checkpoint_path="/work/jasjou71/code/corrdiff-ncdr/corrdiff/nano5_output/valid/checkpoints/checkpoints_regression/UNet.0.200000.mdlus"
+regression_checkpoint_path="/work/jasjou71/code/corrdiff-ncdr/corrdiff/nano5_output/valid/corrdiff_regression/checkpoints/checkpoints_regression/UNet.0.200000.mdlus"
 print_progress_freq=20
 save_checkpoint_freq=250000
 save_n_recent_checkpoints=10
