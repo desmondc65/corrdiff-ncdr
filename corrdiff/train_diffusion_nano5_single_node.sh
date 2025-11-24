@@ -1,12 +1,12 @@
 #!/bin/bash
-#SBATCH --job-name=corrdiff_test_1_month_reg   # Changed for clarity
-#SBATCH --partition=normal2
+#SBATCH --job-name=corr_diff   # Changed for clarity
+#SBATCH --partition=normal
 #SBATCH --account=MST111414
 #SBATCH --nodes=1                         # Already set to 1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=12
 #SBATCH --gpus-per-node=4                 # MODIFIED: Changed from 8 to 4
-#SBATCH --time=24:00:00
+#SBATCH --time=48:00:00
 #SBATCH --output=slurm_logs_corrdiff_diff/%x/%j.out # Changed for clarity
 #SBATCH --error=slurm_logs_corrdiff_diff/%x/%j.err  # Changed for clarity
 #SBATCH --export=ALL

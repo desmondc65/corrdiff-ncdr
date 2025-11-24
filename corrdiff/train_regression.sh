@@ -2,7 +2,7 @@
 echo "=== 使用 nvidia-smi 檢查可用 GPU（請依輸出調整 CUDA_VISIBLE_DEVICES） ==="
 nvidia-smi
 echo "======================================================================="
-export CUDA_VISIBLE_DEVICES=2,3
+export CUDA_VISIBLE_DEVICES=4
 
 # --- Torchrun 設定 ---
 number_of_nodes=1
@@ -15,7 +15,7 @@ config="--config-name config_training_taiwan_regression.yaml"
 # --- 訓練參數 ---
 # batch_size 請設定為 GPU 數量 (gpus_per_node * number_of_nodes) 的倍數，以確保資料平均分配
 batch_size=2
-training_output_dir="/project/n/desmond/corrdiff_output_test12/regression"
+training_output_dir="/project/n/desmond/corrdiff_output_test12/regression/"
 # !!! 請修改 training_output_dir 為您可寫入的輸出路徑（儲存 checkpoint 及紀錄）
 training_duration_number_of_samples=200000
 print_progress_freq=20
