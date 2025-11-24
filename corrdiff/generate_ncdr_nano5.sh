@@ -44,7 +44,7 @@ regression_checkpoint_path="/work/jasjou71/code/corrdiff-ncdr/corrdiff/nano5_out
 # !!! 改為實際回歸模型 checkpoint (.mdlus)的路徑
 diffusion_checkpoint_path="/work/jasjou71/code/corrdiff-ncdr/corrdiff/nano5_output/test_1_month_corr_diff/checkpoints/checkpoints_diffusion/EDMPrecondSuperResolution.0.250048.mdlus"
 # !!! 改為實際 diffusion 模型 checkpoint (.mdlus)的路徑
-inference_nc_output_path="/work/jasjou71/code/corrdiff-ncdr/corrdiff/nano5_output/generatencdr_generation.nc"
+inference_nc_output_path="/work/jasjou71/code/corrdiff-ncdr/corrdiff/nano5_output/generate/ncdr_generation.nc"
 # !!! 指定 NetCDF 推論輸出檔路徑
 
 srun --mpi=pmix bash -lc "
