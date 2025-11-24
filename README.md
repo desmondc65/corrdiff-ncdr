@@ -296,22 +296,160 @@ bash run.sh
 
 ### Regression 模型訓練
 
-訓練腳本：`corrdiff/train_regression.sh`
+本節說明如何訓練 Regression 模型。Regression 模型是 Diffusion 模型訓練的前置步驟，必須先完成 Regression 模型訓練並產生 checkpoint，才能進行後續的 Diffusion 模型訓練。
 
-需修改以下參數：
-```bash
-corrdiff_train=#train.py的路徑#
-training_output_dir=#訓練結果輸出路徑#
-zarr_dataset_path=#zarr資料集路徑#
-cutoff_date=#資料集切割日期#
-```
+#### 訓練腳本
 
-其他參數可視需求調整。
+提供三種訓練腳本：
+- **一般環境**：`corrdiff/train_regression.sh`
+- **nano5 單節點**：`corrdiff/train_regression_nano5_single_node.sh`
+- **nano5 多節點**：`corrdiff/train_regression_nano5_multi_node.sh`
 
-執行腳本：
+#### 必填參數
+
+在執行訓練前，需修改以下參數：
+
+| 參數 | 說明 | 範例 |
+|------|------|------|
+| `training_output_dir` | 訓練結果輸出路徑（checkpoint、metrics） | `/path/to/output/regression` |
+| `zarr_dataset_path` | Zarr 資料集路徑 | `/path/to/dataset.zarr` |
+| `cutoff_date` | 訓練/驗證資料切分日期 | `"2019-08-20"` 或 `"2019-08-20 12:00:00"` |
+
+#### 訓練/驗證資料切分
+
+透過 `cutoff_date` 參數切分訓練與驗證資料：
+
+**格式**：
+- `YYYY-MM-DD`：如 `"2019-08-20"`
+- `YYYYMMDD`：如 `"20190820"`
+- `YYYY-MM-DD HH:MM:SS`：如 `"2019-08-20 12:00:00"`
+
+**範例**（假設資料為 2019-08-01 至 2019-08-31）：
+- `cutoff_date="2019-08-20"` → 訓練：8/1-8/19，驗證：8/20-8/31
+- `cutoff_date="2019-08-25"` → 訓練：8/1-8/24，驗證：8/25-8/31
+- `cutoff_date="2019-08-20 12:00:00"` → 訓練：8/20 12:00 前，驗證：8/20 12:00 起
+
+若留空或註解掉，將使用預設的 2021 年切分邏輯。
+
+#### 訓練超參數
+
+| 參數 | 說明 | 預設值 |
+|------|------|--------|
+| `batch_size` | 總批次大小（需為 GPU 總數的倍數） | 64 |
+| `training_duration_number_of_samples` | 訓練總樣本數 | 20000000 |
+| `learning_rate` | 學習率 | 0.0002 |
+| `lr_decay` | 學習率衰減乘數（1 表示不衰減） | 1 |
+| `lr_rampup` | 學習率預熱樣本數 | 0 |
+| `lr_decay_rate` | 每多少樣本觸發一次學習率衰減 | 500000 |
+| `grad_clip_threshold` | 梯度裁剪閾值（null 表示關閉） | null |
+
+#### 資料集通道設定
+
+**輸入通道（in_channels）**：
+
+| 索引 | 變數 | 索引 | 變數 | 索引 | 變數 |
+|------|------|------|------|------|------|
+| 0 | q250 | 9 | u500 | 18 | z850 |
+| 1 | q500 | 10 | u850 | 19 | z1000 |
+| 2 | q850 | 11 | u1000 | 20 | u10 |
+| 3 | q1000 | 12 | v250 | 21 | v10 |
+| 4 | t250 | 13 | v500 | 22 | mslp |
+| 5 | t500 | 14 | v850 | 23 | tcwv |
+| 6 | t850 | 15 | v1000 | 24 | sp |
+| 7 | t1000 | 16 | z250 | 25 | t2m |
+| 8 | u250 | 17 | z500 | - | - |
+
+**輸出通道（out_channels）**：
+
+| 索引 | 變數 |
+|------|------|
+| 0 | T2 |
+| 1 | umet10 |
+| 2 | vmet10 |
+| 3 | qpepre |
+
+#### 模型參數
+
+| 參數 | 說明 | 預設值 |
+|------|------|--------|
+| `unetblock` | UNet 每層 block 數 | `(1 2 2 2)` |
+| `model_channels` | UNet 基礎通道寬度 | 64 |
+| `dataloader_workers` | DataLoader 工作執行緒數 | 4 |
+| `songunet_checkpoint_level` | Gradient checkpointing 等級（節省記憶體） | 0 |
+
+#### 執行方式
+
+##### 一般環境
+
 ```bash
 bash corrdiff/train_regression.sh
 ```
+
+**特點**：
+- 腳本開頭會自動執行 `nvidia-smi` 檢查 GPU 狀態
+- 可透過 `CUDA_VISIBLE_DEVICES` 指定使用的 GPU
+- 使用 `torchrun --standalone` 啟動訓練
+
+##### nano5 單節點
+
+使用 SLURM 提交作業：
+
+```bash
+sbatch corrdiff/train_regression_nano5_single_node.sh
+```
+
+**nano5 單節點腳本特點**：
+- 使用 `--nodes=1` 與 `--gpus-per-node=2`（可依 nano5 節點可用 GPU 數調整）
+- 透過 `torchrun --standalone` 啟動訓練
+- 自動設定 Conda 環境
+- SLURM 輸出位於 `slurm_logs_corrdiff/%x/%j.out` 和 `.err`
+
+##### nano5 多節點
+
+使用 SLURM 提交作業：
+
+```bash
+sbatch corrdiff/train_regression_nano5_multi_node.sh
+```
+
+**nano5 多節點腳本特點**：
+- 使用 `--nodes=2`（可調整）與 `--gpus-per-node=4`（可依 nano5 節點可用 GPU 數調整）
+- 自動設定 `MASTER_ADDR` 和 `MASTER_PORT` 用於節點間通訊
+- 透過 `torchrun` 的 `--rdzv_*` 參數協調多節點訓練
+- 每個節點透過 `NODE_RANK=$SLURM_NODEID` 識別
+- SLURM 輸出位於 `slurm_logs_corrdiff_multi_node/%x/%j.out` 和 `.err`
+
+#### 檢查點儲存
+
+| 參數 | 說明 | 預設值 |
+|------|------|--------|
+| `save_checkpoint_freq` | 每多少樣本儲存一次檢查點 | 25000 |
+| `save_n_recent_checkpoints` | 保留最近 N 個檢查點 | 10 |
+| `validation_freq` | 每多少樣本執行一次驗證 | 1000 |
+| `validation_steps` | 每次驗證的步數 | 5 |
+
+訓練完成後的 checkpoint 會儲存在 `${training_output_dir}/checkpoints/checkpoints_regression/` 目錄下，檔名格式為 `UNet.0.XXXXXX.mdlus`，其中 `XXXXXX` 為樣本數。
+
+#### 監控訓練進度
+
+訓練過程中會在以下位置產生日誌和檢查點：
+- **Checkpoints**：`${training_output_dir}/checkpoints/`
+- **Metrics**：`${training_output_dir}/metrics/`
+- **SLURM 輸出**（nano5）：依腳本設定的路徑產生 `.out` 和 `.err` 檔
+
+#### 效能優化建議
+
+1. **batch_size**：設定為 GPU 總數（`gpus_per_node × nodes`）的倍數
+2. **dataloader_workers**：依 I/O 性能調整（通常 4-8）
+3. **記憶體優化**：
+   - 調整 `songunet_checkpoint_level` 以節省 GPU 記憶體
+   - 一般環境可設定 `CUDA_VISIBLE_DEVICES` 限制使用的 GPU
+4. **多節點訓練**：確保網路頻寬充足，避免通訊瓶頸
+
+#### 詳細說明
+
+完整參數說明請參考：[train_regression.md](corrdiff/train_regression.md)
+
 ---
 
 ### Diffusion 模型訓練
