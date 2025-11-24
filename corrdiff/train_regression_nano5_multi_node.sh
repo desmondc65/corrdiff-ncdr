@@ -11,24 +11,24 @@
 #SBATCH --error=slurm_logs_corrdiff_multi_node/%x/%j.err  # Changed for clarity
 #SBATCH --export=ALL
 
-# --- Multi-Node Environment Setup ---
-# The rank 0 node address is needed for the rendezvous endpoint.
-# We find the hostname of the first node in the Slurm allocation list.
+# --- 多節點環境設定 ---
+# 會合端點需要排名 0 節點的位址。
+# 我們在 Slurm 分配清單中找到第一個節點的主機名稱。
 MASTER_ADDR=$(scontrol show hostnames $SLURM_JOB_NODELIST | head -n 1)
 
-# A fixed or predictable port is required. If using a large cluster,
-# use $SLURM_JOB_ID to make the port more unique, or rely on a fixed port if safe.
-# Using a fixed port for simplicity, assuming it's free.
+# 需要一個固定或可預測的端口。如果使用大型叢集，
+# 使用 $SLURM_JOB_ID 使端口更加獨特，或者在安全的情況下依賴固定端口。
+# 為簡單起見使用固定端口，假設它是空閒的。
 MASTER_PORT=29500 
 
 export MASTER_ADDR
 export MASTER_PORT
-export NPROC=$SLURM_GPUS_PER_NODE # Use SLURM_GPUS_PER_NODE for consistency
+export NPROC=$SLURM_GPUS_PER_NODE # 使用 SLURM_GPUS_PER_NODE 以保持一致性
 
-# The node_rank is supplied by Slurm's job index.
+# node_rank 由 Slurm 的作業索引提供。
 NODE_RANK=$SLURM_NODEID 
 
-# Initialize Conda (Standard method for Slurm scripts)
+# 初始化 Conda（Slurm 腳本的標準方法）
 source $(conda info --base)/etc/profile.d/conda.sh
 conda activate corrdiff_env
 
