@@ -30,10 +30,10 @@ variables:
   - "z500"
   - "z250"
 
-# Variable name mapping: file_name_variable -> nc_variable_name
-# Use this when the variable in the file name differs from the actual variable name in the NetCDF file
+# 變數名稱對應：file_name_variable -> nc_variable_name
+# 當檔案名稱中的變數與 NetCDF 檔案中的實際變數名稱不同時使用此對應
 variable_mapping:
-  mslp: "msl"  # mslp files contain variable 'msl'
+  mslp: "msl"  # mslp 檔案包含變數 'msl'
   sp: "sp"
   tcwv: "tcwv"
   t2m: "t2m"
