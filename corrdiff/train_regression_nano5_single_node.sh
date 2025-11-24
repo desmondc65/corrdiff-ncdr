@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=corr_diff   # Changed for clarity
+#SBATCH --job-name=corr_reg   # Changed for clarity
 #SBATCH --partition=normal
 #SBATCH --account=MST111414
 #SBATCH --nodes=1                         # Already set to 1
