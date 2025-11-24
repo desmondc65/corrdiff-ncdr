@@ -1,9 +1,8 @@
-# CorrDiff‑NCDR （RWRF / ERA5 / QPEPRE NCDR客製資料夾）
+# CorrDiff‑NCDR （RWRF / ERA5 / QPEPRE NCDR客製資料）
 
 > **Adapted from NVIDIA [Physics‑NeMo / CorrDiff](https://github.com/NVIDIA/physicsnemo)** and modified for Taiwan meteorological data.
 
 [![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](#環境設置--environment-setup) [![Conda](https://img.shields.io/badge/conda-env-green)](#環境設置--environment-setup) [![PyTorch](https://img.shields.io/badge/PyTorch-2.x-red)](https://pytorch.org/get-started/previous-versions/)  
-[中文在上 / English below]
 
 ---
 
@@ -196,7 +195,7 @@ bash corrdiff/train_diffusion.sh
    - 第一個參數：推論輸出檔路徑  
    - 第二個參數：評分結果輸出檔  
    - `--n-ensemble`（選填）：限制使用前 N 個 ensemble 成員（預設 `-1` 代表全部）
-3 **輸出內容**  
+3. **輸出內容**  
    會生成含 `metric` 維度的 NetCDF（`rmse`、`crps`、`std_dev`、`mae`），並保留 `time` / `lat` / `lon` 座標，方便後續視覺化或統計分析。
 
 ---
