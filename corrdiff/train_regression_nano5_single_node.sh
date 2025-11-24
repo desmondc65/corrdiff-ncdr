@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=corr_diff   # Changed for clarity
-#SBATCH --partition=normal2
+#SBATCH --partition=normal
 #SBATCH --account=MST111414
 #SBATCH --nodes=1                         # Already set to 1
 #SBATCH --ntasks-per-node=1
