@@ -5,7 +5,7 @@
 #SBATCH --nodes=1                         # Already set to 1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=12
-#SBATCH --gpus-per-node=4                 # MODIFIED: Changed from 8 to 4
+#SBATCH --gpus-per-node=1                 # MODIFIED: Changed from 8 to 4
 #SBATCH --time=48:00:00
 #SBATCH --output=/work/jasjou71/code/corrdiff-ncdr/corrdiff/nano5_output/test_1_month_corr_diff/%x/%j.out # Changed for clarity
 #SBATCH --error=/work/jasjou71/code/corrdiff-ncdr/corrdiff/nano5_output/test_1_month_corr_diff/%x/%j.err  # Changed for clarity
